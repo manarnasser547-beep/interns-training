@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <title>وزارة الصحة - الإدارة العامة للشئون الفنية المهنية</title>
+  <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
+  <style>
+    body { font-family: Tahoma, Arial, sans-serif; background: #f4f6f9; padding: 20px; }
+    .container { max-width: 1080px; margin: auto; background: #fff; padding: 25px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+    h2, h3 { text-align: center; margin: 5px 0; color: #1b4f72; }
+    .status-bar { text-align: center; font-size: 13px; margin: 10px 0 0; color: #1f618d; font-weight: bold; min-height: 20px; }
+    .form-box { background: #f8f9fa; border: 1px solid #dce1e7; border-radius: 8px; padding: 20px; margin-top: 15px; }
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+    .field { display: flex; flex-direction: column; }
+    label { font-size: 13px; font-weight: bold; margin-bottom: 5px; color: #333; }
+    input, select { padding: 9px; border: 1px solid #ccc; border-radius: 5px; font-size: 14px; background: #fff; }
+    input:focus, select:focus { border-color: #1b4f72; outline: none; }
+    .btn-submit { background: #1b4f72; color: #fff; border: none; padding: 11px 20px; border-radius: 5px; font-size: 15px; font-weight: bold; cursor: pointer; margin-top: 15px; width: 100%; }
+    .btn-submit:hover { background: #154360; }
+    .btn-submit:disabled { background: #7f8c8d; cursor: not-allowed; }
+    .actions { display: flex; justify-content: flex-end; gap: 10px; margin: 20px 0 10px; flex-wrap: wrap; }
+    .btn-refresh { background: #0e6655; color: #fff; border: none; padding: 9px 15px; border-radius: 5px; cursor: pointer; font-weight: bold; }
+    .btn-stats { background: #1f618d; color: #fff; border: none; padding: 9px 15px; border-radius: 5px; cursor: pointer; font-weight: bold; }
+    .btn-export { background: #217346; color: #fff; border: none; padding: 9px 15px; border-radius: 5px; cursor: pointer; font-weight: bold; }
+    .btn-clear { background: #c0392b; color: #fff; border: none; padding: 9px 15px; border-radius: 5px; cursor: pointer; font-weight: bold; }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; text-align: center; }
+    th { background: #f1c40f; color: #000; padding: 10px; border: 1px solid #888; }
+    td { padding: 8px; border: 1px solid #888; background: #fffdf0; }
+    .merged-cell { background: #fcf3cf; font-weight: bold; }
+    .del-btn { background: #e74c3c; color: #fff; border: none; padding: 4px 9px; border-radius: 4px; cursor: pointer; font-size: 12px; }
+    .stats-box { display: none; background: #f4f8fb; border: 1px solid #bdd4e7; border-radius: 8px; padding: 18px; margin-top: 15px; }
+    .stats-box h4 { margin: 0 0 12px; color: #1b4f72; }
+    .stats-table th { background: #1b4f72; color: #fff; }
+    .stats-table td { background: #fff; font-weight: bold; }
+    .total-row td { background: #eaf2f8; color: #1b4f72; }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <h2>وزارة الصحة</h2>
+  <h3>الإدارة العامة للشئون الفنية المهنية</h3>
+  <div id="statusBar" class="status-bar"></div>
+
+  <div class="form-box">
+    <div class="form-grid">
+      <div class="field">
+        <label>الاسم رباعي *</label>
+        <input type="text" id="name" placeholder="الاسم رباعي">
+      </div>
+      <div class="field">
+        <label>الرقم القومي *</label>
+        <input type="text" id="nid" placeholder="الرقم القومي">
+      </div>
+      <div class="field">
+        <label>الجامعة *</label>
+        <select id="uni">
+          <option value="جامعة القاهرة">جامعة القاهرة</option>
+          <option value="جامعة المنوفية">جامعة المنوفية</option>
+          <option value="جامعة حلوان">جامعة حلوان</option>
+          <option value="جامعة بورسعيد">جامعة بورسعيد</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>الجهة *</label>
+        <select id="entity">
+          <optgroup label="الهيئات والأمانات">
+            <option value="هيئة المعاهد التعليمية">هيئة المعاهد التعليمية</option>
+            <option value="أمانة المراكز الطبية المتخصصة">أمانة المراكز الطبية المتخصصة</option>
+          </optgroup>
+          <optgroup label="مديريات الشئون الصحية">
+            <option value="مديرية الشئون الصحية بالقاهرة">مديرية الشئون الصحية بالقاهرة</option>
+            <option value="مديرية الشئون الصحية بالجيزة">مديرية الشئون الصحية بالجيزة</option>
+            <option value="مديرية الشئون الصحية بالإسكندرية">مديرية الشئون الصحية بالإسكندرية</option>
+            <option value="مديرية الشئون الصحية بالقليوبية">مديرية الشئون الصحية بالقليوبية</option>
+            <option value="مديرية الشئون الصحية بالدقهلية">مديرية الشئون الصحية بالدقهلية</option>
+            <option value="مديرية الشئون الصحية بالشرقية">مديرية الشئون الصحية بالشرقية</option>
+            <option value="مديرية الشئون الصحية بالغربية">مديرية الشئون الصحية بالغربية</option>
+            <option value="مديرية الشئون الصحية بالمنوفية">مديرية الشئون الصحية بالمنوفية</option>
+            <option value="مديرية الشئون الصحية بالبحيرة">مديرية الشئون الصحية بالبحيرة</option>
+            <option value="مديرية الشئون الصحية بكفر الشيخ">مديرية الشئون الصحية بكفر الشيخ</option>
+            <option value="مديرية الشئون الصحية بدمياط">مديرية الشئون الصحية بدمياط</option>
+            <option value="مديرية الشئون الصحية ببورسعيد">مديرية الشئون الصحية ببورسعيد</option>
+            <option value="مديرية الشئون الصحية بالإسماعيلية">مديرية الشئون الصحية بالإسماعيلية</option>
+            <option value="مديرية الشئون الصحية بالسويس">مديرية الشئون الصحية بالسويس</option>
+            <option value="مديرية الشئون الصحية بالفيوم">مديرية الشئون الصحية بالفيوم</option>
+            <option value="مديرية الشئون الصحية ببني سويف">مديرية الشئون الصحية ببني سويف</option>
+            <option value="مديرية الشئون الصحية بالمنيا">مديرية الشئون الصحية بالمنيا</option>
+            <option value="مديرية الشئون الصحية بأسيوط">مديرية الشئون الصحية بأسيوط</option>
+            <option value="مديرية الشئون الصحية بسوهاج">مديرية الشئون الصحية بسوهاج</option>
+            <option value="مديرية الشئون الصحية بقنا">مديرية الشئون الصحية بقنا</option>
+            <option value="مديرية الشئون الصحية بالأقصر">مديرية الشئون الصحية بالأقصر</option>
+            <option value="مديرية الشئون الصحية بأسوان">مديرية الشئون الصحية بأسوان</option>
+            <option value="مديرية الشئون الصحية بالبحر الأحمر">مديرية الشئون الصحية بالبحر الأحمر</option>
+            <option value="مديرية الشئون الصحية بالوادي الجديد">مديرية الشئون الصحية بالوادي الجديد</option>
+            <option value="مديرية الشئون الصحية بمطروح">مديرية الشئون الصحية بمطروح</option>
+            <option value="مديرية الشئون الصحية بشمال سيناء">مديرية الشئون الصحية بشمال سيناء</option>
+            <option value="مديرية الشئون الصحية بجنوب سيناء">مديرية الشئون الصحية بجنوب سيناء</option>
+          </optgroup>
+        </select>
+      </div>
+      <div class="field">
+        <label>الشهور والتخصص *</label>
+        <input type="text" id="months" placeholder="مثال: شهرين تخدير">
+      </div>
+    </div>
+
+    <button class="btn-submit" id="submitBtn" onclick="saveRecord()">+ إضافة للجدول</button>
+  </div>
+
+  <div class="actions">
+    <button class="btn-refresh" onclick="loadFromSheet(true)">🔄 تحديث البيانات</button>
+    <button class="btn-stats" onclick="toggleStats()">📊 إحصائية الجهات والمديريات</button>
+    <button class="btn-export" onclick="exportToExcel()">📥 تصدير ملف Excel (.xlsx)</button>
+    <button class="btn-clear" onclick="clearAllData()">🗑️ مسح الكل</button>
+  </div>
+
+  <div id="statsBox" class="stats-box">
+    <h4>📊 حصر أعداد المتدربين حسب الجهة</h4>
+    <table class="stats-table">
+      <thead>
+        <tr>
+          <th>م</th>
+          <th>الجهة / المديرية / الهيئة / الأمانة</th>
+          <th>عدد المتدربين (بدون تكرار)</th>
+        </tr>
+      </thead>
+      <tbody id="statsBody"></tbody>
+    </table>
+  </div>
+
+  <table>
+    <thead>
+      <tr>
+        <th>م</th>
+        <th>الاسم رباعي</th>
+        <th>الرقم القومي</th>
+        <th>الجامعة</th>
+        <th>الجهة</th>
+        <th>الشهور والتخصص</th>
+        <th>حذف</th>
+      </tr>
+    </thead>
+    <tbody id="tableBody"></tbody>
+  </table>
+</div>
+
+<script>
+  const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbx8wVzl_LOD0XdVt_mH0l0Wl8uQ3Jby8bMHumuhGeAjm3ufKMVEnG8s4apyPwCi7ilCeQ/exec";
+
+  let rawRows = JSON.parse(localStorage.getItem('moh_raw_rows_v1')) || [];
+  let trainees = [];
+
+  function setStatus(msg, isError = false) {
+    const el = document.getElementById('statusBar');
+    el.textContent = msg;
+    el.style.color = isError ? "#c0392b" : "#1f618d";
+  }
+
+  function groupRowsToTrainees(rows) {
+    const list = [];
+    rows.forEach((r, idx) => {
+      const name = String(r.name || "").trim();
+      const nid = String(r.nid || "").trim();
+      const uni = String(r.uni || "").trim();
+      const entity = String(r.entity || "").trim();
+      const months = String(r.months || "").trim();
+      if (!name && !nid) return;
+
+      const existing = list.find(t =>
+        (nid && t.nid === nid) || (name && t.name === name)
+      );
+
+      if (existing) {
+        existing.periods.push({ entity, months, rowIndex: idx });
+        if (!existing.uni && uni) existing.uni = uni;
+        if (!existing.nid && nid) existing.nid = nid;
+      } else {
+        list.push({
+          id: idx + 1,
+          name,
+          nid,
+          uni,
+          periods: [{ entity, months, rowIndex: idx }]
+        });
+      }
+    });
+    return list;
+  }
+
+  async function loadFromSheet(showToast = false) {
+    if (!SCRIPT_URL || SCRIPT_URL.includes("PASTE_YOUR")) {
+      trainees = groupRowsToTrainees(rawRows);
+      renderTable();
+      renderStats();
+      return;
+    }
+
+    try {
+      if (showToast) setStatus("⏳ جاري تحديث البيانات من شيت جوجل...");
+      const res = await fetch(SCRIPT_URL, { cache: "no-store" });
+      const data = await res.json();
+      if (data && data.ok && Array.isArray(data.rows)) {
+        rawRows = data.rows;
+        localStorage.setItem('moh_raw_rows_v1', JSON.stringify(rawRows));
+        trainees = groupRowsToTrainees(rawRows);
+        renderTable();
+        renderStats();
+        setStatus("✅ متصل بقاعدة البيانات — آخر تحديث: " + new Date().toLocaleTimeString('ar-EG'));
+      } else {
+        throw new Error("استجابة غير متوقعة من الشيت");
+      }
+    } catch (err) {
+      trainees = groupRowsToTrainees(rawRows);
+      renderTable();
+      renderStats();
+      setStatus("⚠️ تعذر المزامنة الفورية الآن (يتم عرض البيانات المحفوظة مؤقتاً)", true);
+    }
+  }
+
+  async function saveRecord() {
+    const name = document.getElementById('name').value.trim();
+    const nid = document.getElementById('nid').value.trim();
+    const uni = document.getElementById('uni').value;
+    const entity = document.getElementById('entity').value;
+    const months = document.getElementById('months').value.trim();
+
+    if (!name || !nid || !months) {
+      alert("من فضلك أدخل الاسم والرقم القومي والشهور والتخصص.");
+      return;
+    }
+
+    const submitBtn = document.getElementById('submitBtn');
+    submitBtn.disabled = true;
+    setStatus("⏳ جاري حفظ البيانات وإرسالها لشيت جوجل...");
+
+    const newRow = { name, nid, uni, entity, months };
+    rawRows.push(newRow);
+    localStorage.setItem('moh_raw_rows_v1', JSON.stringify(rawRows));
+    trainees = groupRowsToTrainees(rawRows);
+    renderTable();
+    renderStats();
+
+    document.getElementById('name').value = "";
+    document.getElementById('nid').value = "";
+    document.getElementById('months').value = "";
+
+    try {
+      await fetch(SCRIPT_URL, {
+        method: "POST",
+        mode: "no-cors",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({ action: "add", ...newRow })
+      });
+      setTimeout(() => loadFromSheet(false), 1200);
+      setStatus("✅ تم إرسال السجل وحفظه في الشيت المركزي.");
+    } catch (err) {
+      setStatus("⚠️ تم الحفظ محلياً، وسيتم المحاولة مع الشيت عند التحديث.", true);
+    } finally {
+      submitBtn.disabled = false;
+    }
+  }
+
+  function deletePeriod(traineeId, periodIndex) {
+    if (!confirm("هل تريد حذف هذه الفترة من العرض الحالي؟")) return;
+    const t = trainees.find(item => item.id === traineeId);
+    if (!t) return;
+    const target = t.periods[periodIndex];
+    if (target !== undefined && rawRows[target.rowIndex]) {
+      rawRows.splice(target.rowIndex, 1);
+      localStorage.setItem('moh_raw_rows_v1', JSON.stringify(rawRows));
+      trainees = groupRowsToTrainees(rawRows);
+      renderTable();
+      renderStats();
+    }
+  }
+
+  function getEntitySummary() {
+    const map = new Map();
+
+    trainees.forEach(t => {
+      const uniqueKey = t.nid || t.name.trim();
+      t.periods.forEach(p => {
+        if (!map.has(p.entity)) {
+          map.set(p.entity, new Set());
+        }
+        map.get(p.entity).add(uniqueKey);
+      });
+    });
+
+    return Array.from(map.entries()).map(([entity, uniqueSet]) => ({
+      entity,
+      uniqueCount: uniqueSet.size
+    }));
+  }
+
+  function toggleStats() {
+    const box = document.getElementById('statsBox');
+    const isVisible = box.style.display === 'block';
+    box.style.display = isVisible ? 'none' : 'block';
+    if (!isVisible) renderStats();
+  }
+
+  function renderStats() {
+    const tbody = document.getElementById('statsBody');
+    const summary = getEntitySummary();
+    tbody.innerHTML = "";
+
+    if (summary.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="3">لا توجد بيانات مسجلة بعد.</td></tr>`;
+      return;
+    }
+
+    const allUnique = new Set();
+    trainees.forEach(t => allUnique.add(t.nid || t.name.trim()));
+
+    summary.forEach((item, idx) => {
+      tbody.innerHTML += `
+        <tr>
+          <td>${idx + 1}</td>
+          <td style="text-align:right; padding-right:15px;">${item.entity}</td>
+          <td>${item.uniqueCount}</td>
+        </tr>
+      `;
+    });
+
+    tbody.innerHTML += `
+      <tr class="total-row">
+        <td colspan="2">إجمالي المتدربين</td>
+        <td>${allUnique.size}</td>
+      </tr>
+    `;
+  }
+
+  function renderTable() {
+    const tbody = document.getElementById('tableBody');
+    tbody.innerHTML = "";
+
+    trainees.forEach((t, tIndex) => {
+      const span = t.periods.length;
+      t.periods.forEach((p, pIndex) => {
+        let row = "<tr>";
+        if (pIndex === 0) {
+          row += `<td rowspan="${span}" class="merged-cell">${tIndex + 1}</td>`;
+          row += `<td rowspan="${span}" class="merged-cell">${t.name}</td>`;
+          row += `<td rowspan="${span}" class="merged-cell">${t.nid}</td>`;
+          row += `<td rowspan="${span}" class="merged-cell">${t.uni}</td>`;
+        }
+        row += `<td>${p.entity}</td>`;
+        row += `<td>${p.months}</td>`;
+        row += `<td><button class="del-btn" onclick="deletePeriod(${t.id}, ${pIndex})">حذف</button></td>`;
+        row += "</tr>";
+        tbody.innerHTML += row;
+      });
+    });
+  }
+
+  async function exportToExcel() {
+    if (trainees.length === 0) {
+      alert("لا توجد بيانات لتصديرها.");
+      return;
+    }
+
+    const workbook = new ExcelJS.Workbook();
+    const thinBorder = {
+      top: { style: "thin", color: { argb: "FF444444" } },
+      bottom: { style: "thin", color: { argb: "FF444444" } },
+      left: { style: "thin", color: { argb: "FF444444" } },
+      right: { style: "thin", color: { argb: "FF444444" } }
+    };
+
+    const sheet = workbook.addWorksheet("بيانات المتدربين", {
+      views: [{ rightToLeft: true }]
+    });
+
+    sheet.mergeCells("A1:F1");
+    const titleCell = sheet.getCell("A1");
+    titleCell.value = "وزارة الصحة - الإدارة العامة للشئون الفنية المهنية";
+    titleCell.font = { name: "Tahoma", size: 14, bold: true, color: { argb: "FFFFFFFF" } };
+    titleCell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF1B4F72" } };
+    titleCell.alignment = { horizontal: "center", vertical: "middle" };
+    sheet.getRow(1).height = 30;
+
+    const headers = ["م", "الاسم رباعي", "الرقم القومي", "الجامعة", "الجهة", "الشهور والتخصص"];
+    const headerRow = sheet.addRow(headers);
+    headerRow.height = 26;
+    headerRow.eachCell((cell) => {
+      cell.font = { name: "Tahoma", size: 11, bold: true, color: { argb: "FF000000" } };
+      cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFF1C40F" } };
+      cell.alignment = { horizontal: "center", vertical: "middle", wrapText: true };
+      cell.border = thinBorder;
+    });
+
+    let currentRow = 3;
+    trainees.forEach((t, tIndex) => {
+      const span = t.periods.length;
+      const startRow = currentRow;
+      const endRow = currentRow + span - 1;
+      const isAlt = tIndex % 2 === 1;
+
+      t.periods.forEach((p) => {
+        const row = sheet.addRow([
+          tIndex + 1,
+          t.name,
+          String(t.nid),
+          t.uni,
+          p.entity,
+          p.months
+        ]);
+        row.height = 22;
+
+        row.eachCell((cell, colNumber) => {
+          cell.font = {
+            name: "Tahoma",
+            size: 10,
+            bold: colNumber <= 4 && span > 1
+          };
+          cell.alignment = { horizontal: "center", vertical: "middle", wrapText: true };
+          cell.border = thinBorder;
+
+          if (colNumber <= 4) {
+            cell.fill = {
+              type: "pattern",
+              pattern: "solid",
+              fgColor: { argb: span > 1 ? "FFFCF3CF" : (isAlt ? "FFF4F6F9" : "FFFFFFFF") }
+            };
+          } else {
+            cell.fill = {
+              type: "pattern",
+              pattern: "solid",
+              fgColor: { argb: isAlt ? "FFFDF8E4" : "FFFFFDF0" }
+            };
+          }
+        });
+
+        currentRow++;
+      });
+
+      if (span > 1) {
+        for (let col = 1; col <= 4; col++) {
+          sheet.mergeCells(startRow, col, endRow, col);
+        }
+      }
+    });
+
+    sheet.columns = [
+      { width: 8 },
+      { width: 32 },
+      { width: 20 },
+      { width: 20 },
+      { width: 36 },
+      { width: 26 }
+    ];
+
+    const statsSheet = workbook.addWorksheet("إحصائية الجهات", {
+      views: [{ rightToLeft: true }]
+    });
+
+    statsSheet.mergeCells("A1:C1");
+    const statsTitle = statsSheet.getCell("A1");
+    statsTitle.value = "إحصائية أعداد المتدربين حسب الجهة / المديرية";
+    statsTitle.font = { name: "Tahoma", size: 13, bold: true, color: { argb: "FFFFFFFF" } };
+    statsTitle.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF1B4F72" } };
+    statsTitle.alignment = { horizontal: "center", vertical: "middle" };
+    statsSheet.getRow(1).height = 28;
+
+    const statsHeaders = ["م", "الجهة / المديرية / الهيئة / الأمانة", "عدد المتدربين (بدون تكرار)"];
+    const sHeaderRow = statsSheet.addRow(statsHeaders);
+    sHeaderRow.height = 25;
+    sHeaderRow.eachCell((cell) => {
+      cell.font = { name: "Tahoma", size: 11, bold: true, color: { argb: "FF000000" } };
+      cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFF1C40F" } };
+      cell.alignment = { horizontal: "center", vertical: "middle", wrapText: true };
+      cell.border = thinBorder;
+    });
+
+    const summary = getEntitySummary();
+    summary.forEach((item, idx) => {
+      const r = statsSheet.addRow([idx + 1, item.entity, item.uniqueCount]);
+      r.height = 22;
+      r.eachCell((cell, cNum) => {
+        cell.font = { name: "Tahoma", size: 10 };
+        cell.alignment = { horizontal: cNum === 2 ? "right" : "center", vertical: "middle" };
+        cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: idx % 2 === 1 ? "FFF4F6F9" : "FFFFFFFF" } };
+        cell.border = thinBorder;
+      });
+    });
+
+    const allUnique = new Set();
+    trainees.forEach(t => allUnique.add(t.nid || t.name.trim()));
+    const totalRow = statsSheet.addRow(["", "إجمالي المتدربين", allUnique.size]);
+    totalRow.height = 24;
+    totalRow.eachCell((cell) => {
+      cell.font = { name: "Tahoma", size: 11, bold: true, color: { argb: "FF1B4F72" } };
+      cell.alignment = { horizontal: "center", vertical: "middle" };
+      cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFEAF2F8" } };
+      cell.border = thinBorder;
+    });
+
+    statsSheet.columns = [
+      { width: 8 },
+      { width: 42 },
+      { width: 28 }
+    ];
+
+    const buffer = await workbook.xlsx.writeBuffer();
+    const blob = new Blob([buffer], {
+      type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    });
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(blob);
+    link.download = "بيانات_المتدربين_وزارة_الصحة.xlsx";
+    link.click();
+  }
+
+  async function clearAllData() {
+    if (!confirm("تحذير: سيتم مسح جميع البيانات من الجدول ومن شيت جوجل نهائياً. هل أنت متأكد؟")) return;
+    rawRows = [];
+    trainees = [];
+    localStorage.setItem('moh_raw_rows_v1', JSON.stringify(rawRows));
+    renderTable();
+    renderStats();
+    setStatus("⏳ جاري مسح البيانات من شيت جوجل...");
+
+    try {
+      await fetch(SCRIPT_URL, {
+        method: "POST",
+        mode: "no-cors",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({ action: "clear" })
+      });
+      setStatus("✅ تم مسح جميع البيانات بنجاح.");
+    } catch (err) {
+      setStatus("⚠️ تم المسح محلياً؛ تأكدي من شيت جوجل.", true);
+    }
+  }
+
+  trainees = groupRowsToTrainees(rawRows);
+  renderTable();
+  renderStats();
+  loadFromSheet(true);
+</script>
+
+</body>
+</html>
