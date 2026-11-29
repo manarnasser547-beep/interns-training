@@ -20,6 +20,7 @@
     .btn-submit:disabled { background: #7f8c8d; cursor: not-allowed; }
     .actions { display: flex; justify-content: flex-end; gap: 10px; margin: 20px 0 10px; flex-wrap: wrap; }
     .btn-refresh { background: #0e6655; color: #fff; border: none; padding: 9px 15px; border-radius: 5px; cursor: pointer; font-weight: bold; }
+    .btn-refresh:disabled { background: #7f8c8d; cursor: not-allowed; }
     .btn-stats { background: #1f618d; color: #fff; border: none; padding: 9px 15px; border-radius: 5px; cursor: pointer; font-weight: bold; }
     .btn-export { background: #217346; color: #fff; border: none; padding: 9px 15px; border-radius: 5px; cursor: pointer; font-weight: bold; }
     .btn-clear { background: #c0392b; color: #fff; border: none; padding: 9px 15px; border-radius: 5px; cursor: pointer; font-weight: bold; }
@@ -109,7 +110,7 @@
   </div>
 
   <div class="actions">
-    <button class="btn-refresh" onclick="loadFromSheet(true)">🔄 تحديث البيانات</button>
+    <button class="btn-refresh" id="refreshBtn" onclick="loadFromSheet(true)">🔄 تحديث البيانات</button>
     <button class="btn-stats" onclick="toggleStats()">📊 إحصائية الجهات والمديريات</button>
     <button class="btn-export" onclick="exportToExcel()">📥 تصدير ملف Excel (.xlsx)</button>
     <button class="btn-clear" onclick="clearAllData()">🗑️ مسح الكل</button>
@@ -150,6 +151,7 @@
 
   let rawRows = JSON.parse(localStorage.getItem('moh_raw_rows_v1')) || [];
   let trainees = [];
+  let isSyncing = false;
 
   function setStatus(msg, isError = false) {
     const el = document.getElementById('statusBar');
@@ -189,24 +191,35 @@
   }
 
   async function loadFromSheet(showToast = false) {
-    if (!SCRIPT_URL || SCRIPT_URL.includes("PASTE_YOUR")) {
-      trainees = groupRowsToTrainees(rawRows);
-      renderTable();
-      renderStats();
+    if (!SCRIPT_URL || SCRIPT_URL.includes("PASTE_YOUR") || isSyncing) {
+      if (!isSyncing) {
+        trainees = groupRowsToTrainees(rawRows);
+        renderTable();
+        renderStats();
+      }
       return;
     }
 
+    isSyncing = true;
+    const refreshBtn = document.getElementById('refreshBtn');
+
     try {
-      if (showToast) setStatus("⏳ جاري تحديث البيانات من شيت جوجل...");
-      const res = await fetch(SCRIPT_URL, { cache: "no-store" });
+      if (showToast) {
+        if (refreshBtn) refreshBtn.disabled = true;
+        setStatus("⏳ جاري تحديث البيانات من شيت جوجل...");
+      }
+
+      const separator = SCRIPT_URL.includes("?") ? "&" : "?";
+      const res = await fetch(SCRIPT_URL + separator + "t=" + Date.now(), { cache: "no-store" });
       const data = await res.json();
+
       if (data && data.ok && Array.isArray(data.rows)) {
         rawRows = data.rows;
         localStorage.setItem('moh_raw_rows_v1', JSON.stringify(rawRows));
         trainees = groupRowsToTrainees(rawRows);
         renderTable();
         renderStats();
-        setStatus("✅ متصل بقاعدة البيانات — آخر تحديث: " + new Date().toLocaleTimeString('ar-EG'));
+        setStatus("✅ متصل بقاعدة البيانات (تحديث تلقائي كل 15 ثانية) — آخر تحديث: " + new Date().toLocaleTimeString('ar-EG'));
       } else {
         throw new Error("استجابة غير متوقعة من الشيت");
       }
@@ -215,6 +228,9 @@
       renderTable();
       renderStats();
       setStatus("⚠️ تعذر المزامنة الفورية الآن (يتم عرض البيانات المحفوظة مؤقتاً)", true);
+    } finally {
+      isSyncing = false;
+      if (refreshBtn) refreshBtn.disabled = false;
     }
   }
 
@@ -534,6 +550,15 @@
       setStatus("⚠️ تم المسح محلياً؛ تأكدي من شيت جوجل.", true);
     }
   }
+
+  // التحديث التلقائي كل 15 ثانية (يتوقف مؤقتاً أثناء الكتابة في الخانات أو عند إخفاء التبويب)
+  setInterval(() => {
+    const activeTag = document.activeElement ? document.activeElement.tagName : "";
+    const isTyping = activeTag === "INPUT" || activeTag === "SELECT" || activeTag === "TEXTAREA";
+    if (!document.hidden && !isTyping) {
+      loadFromSheet(false);
+    }
+  }, 15000);
 
   trainees = groupRowsToTrainees(rawRows);
   renderTable();
